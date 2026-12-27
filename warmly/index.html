@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Warmly visitors: who comes to vorro.net</title>
+
 <style>
   :root{ --ink:#17171c; --mute:#6d6d79; --line:#e6e6ec; --bg:#f6f6f8; --pur:#99318B;
          --pur-soft:#f4e9f2; --good:#1f6f4a; --warn:#b4401f; --flat:#8a8a95; }
@@ -63,6 +64,7 @@
 <body>
 <div class="wrap">
   <h1>Warmly visitors: who comes to vorro.net</h1>
+  <p style="margin:8px 0;font-weight:600">Visitor detail has moved to a private page. This page shows counts only.</p>
   <p class="sub">Loading...</p>
   <div class="kpis" id="kpis"></div>
   <div class="tabs" id="tabs"></div>
@@ -71,31 +73,10 @@
 </div>
 <script>
 var D=null,V='who',F={q:'',g:'',s:'',r:'',n:'',p:''};
-function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function cls(g){return 'g'+String(g).replace(/[^A-Za-z]/g,'');}
-function firstName(e){
-  var lp=(e||'').split('@')[0].replace(/[0-9_]+/g,'.').split('.').filter(Boolean)[0]||'';
-  return (lp.length>2&&/^[a-z]+$/i.test(lp))?lp.charAt(0).toUpperCase()+lp.slice(1).toLowerCase():'there';
-}
-function liUrl(r){
-  var t=r[10]||'', hint=t?('"'+t+'"'):'CIO OR "revenue cycle" OR interoperability';
-  return 'https://www.linkedin.com/search/results/people/?keywords='+encodeURIComponent(((r[1]||'')+' '+hint).trim());
-}
-function gmUrl(r){return 'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('to:'+r[0]);}
-function note(r){
-  var fn=firstName(r[0]),co=r[1]||'your team',g=D.grp[r[2]],pg=D.pgs[r[6]],t=r[10];
-  var who=t?('As '+t+', ') : '';
-  var read = pg==='HL7 academy pages' ? 'was working through our HL7 message pages'
-           : pg==='EHR integration pages' ? 'was reading our Epic and Cerner integration pages'
-           : pg==='EDI, eligibility and claims' ? 'came through our eligibility and claims pages'
-           : pg==='Build vs buy and ROI' ? 'was on our build versus buy pages'
-           : 'spent time on our site';
-  if(g==='Healthcare provider') return 'Hi '+fn+', someone at '+co+' '+read+'. I am CRO at Vorro. '+who+'you will know the failures that quietly stop charges, orders and results landing between systems. We catch those, sitting on top of your EHR rather than replacing anything. Worth 20 minutes?';
-  if(g==='Payer') return 'Hi '+fn+', someone at '+co+' '+read+'. I am CRO at Vorro. We run real time 270/271 and 835 reconciliation so denials are caught at registration instead of 60 days later. Open to a short call?';
-  if(g==='Health tech') return 'Hi '+fn+', someone at '+co+' '+read+'. I am CRO at Vorro. Health IT teams embed BridgeGate instead of building EHR interfaces themselves, which usually turns a quarter of work into weeks. Worth a conversation?';
-  return 'Hi '+fn+', someone from '+co+' '+read+'. I am CRO at Vorro. If data is moving between systems by hand, that is what we solve, as configuration rather than code. Happy to share what we see if it is relevant.';
-}
+
 function bars(obj,total,c,max){
   var k=Object.keys(obj); if(max)k=k.slice(0,max);
   var top=Math.max.apply(null,k.map(function(x){return obj[x];}))||1;
@@ -116,62 +97,15 @@ function kpis(){
     return '<div class="kpi '+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></div>';}).join('');
 }
 var TABS=[['who','Who visits'],['sub','Sub-industries'],['pers','Personas'],['size','Company size'],
-  ['read','What they read'],['cov','Coverage'],['time','Timeline'],['tbl','Every visitor'],['miss','Gaps']];
+  ['read','What they read'],['cov','Coverage'],['time','Timeline'],['miss','Gaps']];
+
 function tabs(){
   document.getElementById('tabs').innerHTML=TABS.map(function(t){
     return '<button data-v="'+t[0]+'" class="'+(V===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('');
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){
     b.addEventListener('click',function(){V=b.getAttribute('data-v');tabs();render();});});
 }
-function rowsF(){
-  return D.rows.filter(function(r){
-    if(F.g!==''&&String(r[2])!==F.g)return false;
-    if(F.s!==''&&String(r[7])!==F.s)return false;
-    if(F.r!==''&&String(r[4])!==F.r)return false;
-    if(F.n!==''&&String(r[5])!==F.n)return false;
-    if(F.p!==''&&String(r[6])!==F.p)return false;
-    if(F.q){var q=F.q.toLowerCase();
-      if((r[1]||'').toLowerCase().indexOf(q)<0&&(r[0]||'').toLowerCase().indexOf(q)<0&&
-         (r[10]||'').toLowerCase().indexOf(q)<0&&(D.wis[r[3]]||'').toLowerCase().indexOf(q)<0)return false;}
-    return true;});
-}
-function sel(id,arr,cur){return '<select id="'+id+'"><option value="">any</option>'+arr.map(function(x,i){
-  return '<option value="'+i+'"'+(cur===String(i)?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>';}
-function table(){
-  var rs=rowsF();
-  var h='<div class="ctrl"><input id="q" placeholder="search company, address, title or industry" value="'+esc(F.q)+'">'+
-    sel('fg',D.grp,F.g)+sel('fs',D.st,F.s)+sel('fr',D.revs,F.r)+sel('fn',D.sens,F.n)+sel('fp',D.pgs,F.p)+'</div>';
-  h+='<div class="tblwrap"><table><thead><tr><th>Company</th><th>Contact</th><th>Title</th><th>ICP</th>'+
-     '<th>Warmly industry</th><th>Revenue</th><th>First page</th><th>Seen</th><th>Outreach</th>'+
-     '<th>Email</th><th>LinkedIn</th><th>Note</th></tr></thead><tbody>'+
-     rs.slice(0,900).map(function(r,i){
-       return '<tr><td class="co">'+esc(r[1]||'(no company)')+'</td><td class="em">'+esc(r[0])+'</td>'+
-       '<td>'+esc(r[10]||'')+'</td><td><span class="pill '+cls(D.grp[r[2]])+'">'+esc(D.grp[r[2]])+'</span></td>'+
-       '<td>'+esc(D.wis[r[3]])+'</td><td>'+esc(D.revs[r[4]])+'</td><td>'+esc(D.pgs[r[6]])+'</td>'+
-       '<td>'+esc(r[8]||'')+'</td><td>'+esc(D.st[r[7]])+'</td>'+
-       '<td><a class="btn" target="_blank" rel="noopener" href="'+gmUrl(r)+'">open</a></td>'+
-       '<td><a class="btn" target="_blank" rel="noopener" href="'+liUrl(r)+'">find</a></td>'+
-       '<td><button class="cp" data-i="'+i+'">copy</button></td></tr>';}).join('')+
-     '</tbody></table></div><p class="cnt">'+rs.length+' match'+(rs.length>900?', first 900 shown':'')+
-     ' of '+D.rows.length+'. LinkedIn searches the company plus the real job title where Zoho has one. '+
-     'Copy writes a note that uses their title and the page they actually read.</p><div class="msgbox hid" id="pv"></div>';
-  return h;
-}
-function wire(){
-  var q=document.getElementById('q');
-  if(q)q.addEventListener('input',function(){F.q=q.value;render();setTimeout(function(){
-    var e=document.getElementById('q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},0);});
-  [['fg','g'],['fs','s'],['fr','r'],['fn','n'],['fp','p']].forEach(function(p){
-    var el=document.getElementById(p[0]);
-    if(el)el.addEventListener('change',function(){F[p[1]]=el.value;render();});});
-  var rs=rowsF();
-  Array.prototype.forEach.call(document.querySelectorAll('button.cp'),function(b){
-    b.addEventListener('click',function(){
-      var r=rs[+b.getAttribute('data-i')],txt=note(r),pv=document.getElementById('pv');
-      try{navigator.clipboard.writeText(txt).then(function(){b.textContent='copied';},
-        function(){b.textContent='select below';});}catch(e){b.textContent='select below';}
-      if(pv){pv.className='msgbox';pv.textContent=txt;}});});
-}
+
 function render(){
   var s=D.summary,el=document.getElementById('views'),h='';
   if(V==='who'){
@@ -214,8 +148,6 @@ function render(){
       '<div class="card"><h2>Where the outreach landed</h2>'+bars(s.sent_by_group,s.sent,'warn')+'</div>';
   } else if(V==='time'){
     h='<div class="card"><h2>Visitors by month, from the Warmly seen-at timestamp</h2>'+bars(s.by_month,s.rows)+'</div>';
-  } else if(V==='tbl'){
-    h='<div class="card"><h2>Every visitor, with the email thread and a LinkedIn route</h2>'+table()+'</div>';
   } else if(V==='miss'){
     h='<div class="gap"><h2>Return visits are not retained, and that is fixable</h2>'+
       '<p>A return visit shows as a later timestamp, which is the right test. The problem is where it is stored: Zoho keeps '+
@@ -228,14 +160,27 @@ function render(){
       'and the landing page URL are all empty on every lead. Employee count is the one worth chasing with Warmly, since the field exists and simply is not mapped.</p>'+
       '<p>Job title is present on '+s.titled+' leads, so personas are real but partial. Apollo would fill the rest.</p></div>';
   }
-  el.innerHTML=h; if(V==='tbl') wire();
+  el.innerHTML=h; 
 }
-fetch('icp.json?v='+Date.now()).then(function(r){return r.json();}).then(function(j){
-  D=j;
+function getJSON(u){return fetch(u,{cache:'no-store'}).then(function(r){
+  if(!r.ok)throw new Error(u.split('?')[0]+' returned '+r.status);return r.json();});}
+var load=function(){return getJSON('icp.json?v='+Date.now());};
+
+// Summary values are counts: force them to numbers before any of them reaches HTML.
+function counts(s){
+  Object.keys(s).forEach(function(k){
+    if(k==='built_at')return;
+    if(s[k]&&typeof s[k]==='object')Object.keys(s[k]).forEach(function(x){s[k][x]=Number(s[k][x])||0;});
+    else s[k]=Number(s[k])||0;});
+  return s;
+}
+load().then(function(j){
+  D=j;D.summary=counts(D.summary);
   document.querySelector('.sub').textContent='Every Warmly lead in Zoho, joined to the pipeline ledger and the Gmail sent folder. '+
     D.summary.rows+' visitors, '+D.summary.icp+' in the ICP, '+D.summary.sent+' emailed.';
   document.getElementById('stamp').textContent='Rebuilt by the Warmly pipeline at '+(D.summary.built_at||'unknown')+
     '. Industry, revenue, job title and first page come from Zoho as Warmly populates them. ICP grouping is applied on top.';
+  
   kpis();tabs();render();
 }).catch(function(e){
   document.getElementById('views').innerHTML='<div class="card">Could not load icp.json: '+esc(e.message||e)+'</div>';});
